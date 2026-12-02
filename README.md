@@ -1,87 +1,66 @@
-# 🛡️ Customer Retention & SLA Breach MLOps Engine
+# Customer Retention & SLA Breach Prediction Engine
 
-An end-to-end, production-grade Machine Learning & MLOps microservice that predicts **real-time customer churn risk** and **support ticket SLA breaches** (`<100ms` latency), providing human-readable **SHAP** explanations to power proactive retention workflows.
+A machine learning microservice that predicts customer churn risk and support ticket SLA breaches in real time. 
 
-> 🚧 **Project Status:** Active Development — Currently completing **Phase 1 (Data Engineering & Baseline Modeling)**.
-
----
-
-## 🎯 Business Problem
-Traditional customer support systems and LLM chatbots are **reactive**—they only respond to what a customer types in the moment, missing hidden churn signals buried in historical account and ticket logs. 
-
-This engine acts as a **real-time early-warning radar** behind the scenes:
-1. **Detects Silent Churn:** Flags high-risk customers based on behavioral patterns (repeat calls, billing friction, unresolved tickets) before they cancel.
-2. **Prevents SLA Breaches:** Predicts which active tickets will miss their SLA timer and triggers priority queue routing.
-3. **Explains the "Why":** Uses **SHAP** attribution so support agents or AI agents know the exact root cause driving the risk score.
+**Status:** In Progress (Currently working on Phase 1 - Data prep and baseline model)
 
 ---
 
-## 🏗️ System Architecture
+## Why I Am Building This
+While working on my Customer Support Agent project, I noticed a gap: an LLM chat agent only knows what the user says in the current conversation. It cannot see hidden account history—like repeated support calls, payment delays, or tickets sitting close to their SLA deadline.
 
-```text
-[ Customer / Ticket Event ]
-            │
-            ▼
-┌───────────────────────┐      ┌──────────────────────────┐
-│  Feature Store / Cache│ ───► │   FastAPI Inference API  │ ──► Risk Score + SHAP Reasons
-│   (Feast + Redis)     │      │   (XGBoost + SHAP <100ms)│     (Consumed by Support Agent)
-└───────────────────────┘      └──────────────────────────┘
-                                            │
-                                            ▼ (Prediction Logs)
-                               ┌──────────────────────────┐
-                               │  MLOps & Drift Monitor   │
-                               │  (MLflow + Evidently AI) │ ──► Alerts & Retraining Trigger
-                               └──────────────────────────┘
-```
+I am building this standalone ML service to act as an early-warning system. It takes customer and ticket metrics, predicts the risk of churn or SLA breach, and uses SHAP to explain the main reason behind the score so support agents can act before the customer leaves.
 
 ---
 
-## 🛠️ Tech Stack
-* **Data & Feature Engineering:** Python, Pandas, PostgreSQL, Redis / Feast
-* **Modeling & Explainability:** XGBoost, LightGBM, Scikit-learn, Optuna, SHAP
-* **API & Serving:** FastAPI, Pydantic, Uvicorn
-* **MLOps & Monitoring:** MLflow (Experiment Tracking & Model Registry), Evidently AI (Data Drift Detection)
-* **Deployment & CI/CD:** Docker, GitHub Actions, AWS / GCP
+## How It Works (High-Level Flow)
+1. **Input:** Customer account details and recent support ticket activity.
+2. **Prediction:** An XGBoost model calculates the probability of churn or SLA breach.
+3. **Explanation:** SHAP identifies the top factors driving that risk (e.g., high call frequency in the last 48 hours).
+4. **API Output:** FastAPI returns the risk score and reasons as JSON so it can be used by a support dashboard or connected to my Customer Support Agent.
 
 ---
 
-## 🗺️ Phased Build Roadmap
-
-### 🔹 Phase 1: Data Pipeline & Imbalanced Modeling *(Current Focus)*
-- [ ] Exploratory Data Analysis (EDA) on customer churn & support ticket SLA datasets
-- [ ] Feature engineering (rolling ticket frequency, billing delay ratios, tenure buckets)
-- [ ] Handling severe class imbalance (`SMOTE` / `scale_pos_weight`) & optimizing **PR-AUC**
-- [ ] Training baseline & tuned **XGBoost** classifiers tracked via **MLflow**
-
-### 🔹 Phase 2: Model Explainability (SHAP)
-- [ ] Integrating **SHAP TreeExplainer** to extract top 3 risk drivers per prediction
-- [ ] Mapping raw feature contributions into human-readable operational reasons
-
-### 🔹 Phase 3: Real-Time FastAPI Microservice
-- [ ] Building async `/predict` and `/health` endpoints with **FastAPI** & **Pydantic**
-- [ ] Adding **Redis** caching to achieve sub-100ms inference latency
-- [ ] Writing unit & integration tests with `pytest`
-
-### 🔹 Phase 4: Containerization, CI/CD & Drift Monitoring
-- [ ] Packaging the inference engine into a lightweight **Docker** container
-- [ ] Setting up **GitHub Actions** for automated linting, testing, and builds
-- [ ] Implementing **Evidently AI** drift detection reports on production logs
-- [ ] Connecting `/predict` as an external tool for my **Agentic Customer Support System**
+## Tech Stack
+* **Language & Data:** Python, Pandas, Scikit-learn
+* **Model & Explainability:** XGBoost, SHAP
+* **Experiment Tracking & Monitoring:** MLflow, Evidently AI
+* **Backend & Deployment:** FastAPI, Redis, Docker, GitHub Actions
 
 ---
 
-## 📂 Planned Repository Structure
+## Build Plan
 
+### Phase 1: Data & Baseline Model (Current)
+- [ ] Explore customer churn and support ticket datasets
+- [ ] Clean missing values and create basic features (call counts, tenure, ticket age)
+- [ ] Handle class imbalance and evaluate using Precision-Recall AUC
+- [ ] Train an XGBoost baseline model and log runs in MLflow
+
+### Phase 2: Explainability
+- [ ] Add SHAP to output the top 3 reasons for every high-risk prediction
+
+### Phase 3: FastAPI Service
+- [ ] Build `/predict` and `/health` endpoints using FastAPI
+- [ ] Add Redis caching for faster responses and write basic pytest checks
+
+### Phase 4: Docker & Drift Checks
+- [ ] Containerize the app with Docker and set up GitHub Actions
+- [ ] Add basic data drift checks with Evidently AI
+- [ ] Connect this API as a tool inside my Customer Support Agent repo
+
+---
+
+## Folder Structure
 ```text
 customer-retention-mlops-engine/
-├── data/                  # Raw and processed datasets (gitignored)
-├── notebooks/             # EDA and feature experimentation
-├── src/                   # Data preprocessing, XGBoost training, MLflow & SHAP logic
-├── api/                   # FastAPI serving layer & Pydantic schemas
-├── models/                # Serialized model artifacts
-├── tests/                 # Automated API and model validation tests
-├── Dockerfile             # Production container configuration
-├── requirements.txt       # Project dependencies
-└── README.md              # System design and build roadmap
+├── data/          # Datasets (ignored in git)
+├── notebooks/     # EDA and testing
+├── src/           # Preprocessing, training, and SHAP scripts
+├── api/           # FastAPI app
+├── models/        # Saved model files
+├── tests/         # Unit tests
+├── Dockerfile
+├── requirements.txt
+└── README.md
 ```
-nd Real-Time Customer Churn &amp; SLA Breach Prediction Engine with XGBoost, SHAP, FastAPI, MLflow, and Drift Monitoring.
